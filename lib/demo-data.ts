@@ -196,6 +196,54 @@ export const KHOMBISA_UI = {
     en: "Show me",
     zu: "Ngikhombise",
   },
+  guidesTab: {
+    en: "Guides",
+    zu: "Iziqondiso",
+  },
+  askAiTab: {
+    en: "Ask AI",
+    zu: "Buza i-AI",
+  },
+  askAiDockLabel: {
+    en: "Ask AI",
+    zu: "Buza i-AI",
+  },
+  askAiTitle: {
+    en: "Khombisa Assistant",
+    zu: "Umsizi we-Khombisa",
+  },
+  askAiWelcome: {
+    en: "Ask me anything about Demo HR — leave balances, public holidays, approvals, or how to use any feature.",
+    zu: "Ngibuze noma yini nge-Demo HR — izinsuku zekhefu, amaholide omphakathi, ukuvunywa, noma indlela yokusebenzisa lolu hlelo.",
+  },
+  askAiPlaceholder: {
+    en: "Ask a question about Demo HR...",
+    zu: "Buza umbuzo nge-Demo HR...",
+  },
+  askAiSend: {
+    en: "Send",
+    zu: "Thumela",
+  },
+  askAiThinking: {
+    en: "Thinking...",
+    zu: "Iyacabanga...",
+  },
+  askAiClear: {
+    en: "New chat",
+    zu: "Qala kabusha",
+  },
+  askAiInstead: {
+    en: "Ask AI instead",
+    zu: "Buza i-AI esikhundleni",
+  },
+  askAiLaunchGuide: {
+    en: "Launch interactive guide →",
+    zu: "Qala isiqondiso esisebenzisanayo →",
+  },
+  askAiTryAsking: {
+    en: "Try asking",
+    zu: "Zama ukubuza",
+  },
 };
 
 export const ROLE_PERSONAS: Record<UserRole, RolePersona> = {

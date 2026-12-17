@@ -13,6 +13,7 @@ import {
   type LeaveRequest,
   type UserRole,
 } from "@/lib/demo-data";
+import type { KhombisaChatMessage } from "@/lib/khombisa-ai";
 
 export interface ActiveTourState {
   guideId: string;
@@ -52,6 +53,13 @@ interface KhombisaContextValue {
   guides: KhombisaGuide[];
   helpOpen: boolean;
   setHelpOpen: (open: boolean) => void;
+  helpTab: "guides" | "chat";
+  setHelpTab: (tab: "guides" | "chat") => void;
+  chatMessages: KhombisaChatMessage[];
+  isChatLoading: boolean;
+  sendChatMessage: (rawText: string) => Promise<void>;
+  clearChatMessages: () => void;
+  openAskAi: (initialPrompt?: string) => void;
   checklistOpen: boolean;
   setChecklistOpen: (open: boolean) => void;
   balances: LeaveBalance[];
@@ -83,11 +91,100 @@ export function KhombisaProvider({ children }: { children: React.ReactNode }) {
   const [guideRatings, setGuideRatings] = useState<Record<string, GuideRating>>({});
 
   const [helpOpen, setHelpOpen] = useState(false);
+  const [helpTab, setHelpTab] = useState<"guides" | "chat">("guides");
+  const [chatMessages, setChatMessages] = useState<KhombisaChatMessage[]>([]);
+  const [isChatLoading, setIsChatLoading] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
 
   const [balances, setBalances] = useState<LeaveBalance[]>(INITIAL_LEAVE_BALANCES);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>(INITIAL_LEAVE_REQUESTS);
   const [lastToast, setLastToast] = useState<string | null>(null);
+
+  const clearChatMessages = useCallback(() => {
+    setChatMessages([]);
+  }, []);
+
+  const sendChatMessage = useCallback(
+    async (rawText: string) => {
+      const text = rawText.trim();
+      if (!text || isChatLoading) return;
+
+      const userMsg: KhombisaChatMessage = {
+        id: `user-${Date.now()}`,
+        role: "user",
+        content: text,
+      };
+
+      const nextMessages = [...chatMessages, userMsg];
+      setChatMessages(nextMessages);
+      setIsChatLoading(true);
+
+      try {
+        const res = await fetch("/api/khombisa-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: nextMessages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+            role,
+            route: pathname,
+            locale,
+            balances,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          reply?: string;
+          suggestedGuideId?: string;
+          source?: "ai-gateway" | "khombisa-knowledge";
+        };
+
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `assistant-${Date.now()}`,
+            role: "assistant",
+            content:
+              data.reply ||
+              (locale === "zu"
+                ? "Uxolo, angikwazanga ukucubungula lowo mbuzo. Sicela uzame futhi."
+                : "Sorry, I couldn't process that question. Please try again."),
+            suggestedGuideId: data.suggestedGuideId,
+            source: data.source,
+          },
+        ]);
+      } catch {
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            role: "assistant",
+            content:
+              locale === "zu"
+                ? "Kube nenkinga yokuxhumana. Sicela uzame futhi ngemva kwesikhashana."
+                : "Connection issue — please try asking again in a moment.",
+          },
+        ]);
+      } finally {
+        setIsChatLoading(false);
+      }
+    },
+    [balances, chatMessages, isChatLoading, locale, pathname, role]
+  );
+
+  const openAskAi = useCallback(
+    (initialPrompt?: string) => {
+      setChecklistOpen(false);
+      setHelpTab("chat");
+      setHelpOpen(true);
+      if (initialPrompt?.trim()) {
+        void sendChatMessage(initialPrompt);
+      }
+    },
+    [sendChatMessage]
+  );
 
   const showToast = useCallback((msg: string) => {
     setLastToast(msg);
@@ -346,6 +443,13 @@ export function KhombisaProvider({ children }: { children: React.ReactNode }) {
         guides: KHOMBISA_GUIDES,
         helpOpen,
         setHelpOpen,
+        helpTab,
+        setHelpTab,
+        chatMessages,
+        isChatLoading,
+        sendChatMessage,
+        clearChatMessages,
+        openAskAi,
         checklistOpen,
         setChecklistOpen,
         balances,

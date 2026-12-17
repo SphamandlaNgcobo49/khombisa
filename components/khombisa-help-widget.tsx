@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Search, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { Search, Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -20,6 +20,7 @@ import {
   KhombisaLangToggle,
 } from "@/components/khombisa-brand-mark";
 import { KhombisaChecklist } from "@/components/khombisa-checklist";
+import { KhombisaChatbot } from "@/components/khombisa-chatbot";
 
 export function KhombisaHelpWidget() {
   const pathname = normalizeRoute(usePathname());
@@ -30,6 +31,9 @@ export function KhombisaHelpWidget() {
     guides,
     helpOpen,
     setHelpOpen,
+    helpTab,
+    setHelpTab,
+    openAskAi,
     checklistOpen,
     setChecklistOpen,
     startGuide,
@@ -158,11 +162,30 @@ export function KhombisaHelpWidget() {
       {/* Docked Role Onboarding Checklist */}
       <KhombisaChecklist />
 
+      {/* Quick Ask AI Trigger */}
+      <button
+        type="button"
+        onClick={() => {
+          if (helpOpen && helpTab === "chat") {
+            setHelpOpen(false);
+          } else {
+            openAskAi();
+          }
+        }}
+        data-testid="khombisa-ask-ai-button"
+        aria-label={pickText(KHOMBISA_UI.askAiDockLabel, locale)}
+        className="inline-flex items-center gap-1.5 rounded-2xl border border-[#F04E32]/40 bg-[#0D0E11] px-3 py-2 text-xs font-medium text-zinc-100 shadow-[0_14px_32px_-8px_rgba(0,0,0,0.45)] transition-colors hover:bg-[#15171C] hover:border-[#F04E32]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04E32] focus-visible:ring-offset-2 cursor-pointer"
+      >
+        <Sparkles className="h-3.5 w-3.5 text-[#F04E32]" aria-hidden="true" />
+        <span>{pickText(KHOMBISA_UI.askAiDockLabel, locale)}</span>
+      </button>
+
       {/* Floating Khombisa Help Button & Panel */}
       <Popover open={helpOpen} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <button
             type="button"
+            onClick={() => setHelpTab("guides")}
             data-testid="khombisa-help-button"
             aria-label="Open Khombisa interactive guides"
             className="inline-flex items-center gap-2 rounded-2xl border border-white/[0.12] bg-[#0D0E11] p-1.5 pl-3 text-[13px] font-medium text-zinc-100 shadow-[0_14px_32px_-8px_rgba(0,0,0,0.45)] transition-colors hover:bg-[#15171C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04E32] focus-visible:ring-offset-2 cursor-pointer"
@@ -198,7 +221,9 @@ export function KhombisaHelpWidget() {
                 <div className="flex items-center gap-2">
                   <KhombisaBrandMark className="h-4 w-4 shrink-0" />
                   <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-white">
-                    {pickText(KHOMBISA_UI.studioGuidesTitle, locale)}
+                    {helpTab === "chat"
+                      ? pickText(KHOMBISA_UI.askAiTitle, locale)
+                      : pickText(KHOMBISA_UI.studioGuidesTitle, locale)}
                   </h2>
                   <span className="rounded border border-white/[0.08] bg-[#0D0E11] px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-zinc-400">
                     {role}
@@ -222,47 +247,90 @@ export function KhombisaHelpWidget() {
                 </div>
               </div>
 
-              {/* Search Input */}
-              <div className="relative mt-2.5">
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={pickText(KHOMBISA_UI.searchPlaceholder, locale)}
-                  aria-label="Search interactive guides"
-                  data-testid="khombisa-guide-search"
-                  className="h-8 w-full rounded-lg border border-white/[0.08] bg-[#0D0E11] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-white/25 focus:outline-none"
-                />
+              {/* Mode Switcher: Guides | Ask AI */}
+              <div
+                role="tablist"
+                aria-label="Khombisa panel mode"
+                className="mt-2.5 grid grid-cols-2 gap-1 rounded-lg border border-white/[0.08] bg-[#0D0E11] p-0.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={helpTab === "guides"}
+                  onClick={() => setHelpTab("guides")}
+                  data-testid="khombisa-tab-guides"
+                  className={`rounded-md py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                    helpTab === "guides"
+                      ? "bg-[#1E2028] text-white"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {pickText(KHOMBISA_UI.guidesTab, locale)}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={helpTab === "chat"}
+                  onClick={() => setHelpTab("chat")}
+                  data-testid="khombisa-tab-chat"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                    helpTab === "chat"
+                      ? "bg-[#F04E32] text-white"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <span>{pickText(KHOMBISA_UI.askAiTab, locale)}</span>
+                </button>
               </div>
+
+              {/* Search Input (Guides tab only) */}
+              {helpTab === "guides" && (
+                <div className="relative mt-2.5">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={pickText(KHOMBISA_UI.searchPlaceholder, locale)}
+                    aria-label="Search interactive guides"
+                    data-testid="khombisa-guide-search"
+                    className="h-8 w-full rounded-lg border border-white/[0.08] bg-[#0D0E11] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-white/25 focus:outline-none"
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Guide List with "Suggested for you" */}
-            <div className="max-h-[328px] overflow-y-auto p-2.5 space-y-3">
+            {helpTab === "chat" ? (
+              <KhombisaChatbot />
+            ) : (
+              /* Guide List with "Suggested for you" */
+              <div className="max-h-[328px] overflow-y-auto p-2.5 space-y-3">
               {query.trim() ? (
                 filteredGuides.length === 0 ? (
                   <div className="px-4 py-7 text-center space-y-2">
                     <p className="text-xs text-zinc-400">
                       {pickText(KHOMBISA_UI.noGuidesMatched, locale)} “{query}”
                     </p>
-                    <div className="flex items-center justify-center gap-3">
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openAskAi(query)}
+                        data-testid="khombisa-ask-ai-instead"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#F04E32] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#DC4328] cursor-pointer"
+                      >
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        <span>{pickText(KHOMBISA_UI.askAiInstead, locale)}</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => setQuery("")}
-                        className="text-xs font-medium text-[#F04E32] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-zinc-400 hover:text-zinc-200 cursor-pointer"
                       >
                         {pickText(KHOMBISA_UI.clearSearch, locale)}
-                      </button>
-                      <span className="text-zinc-600">·</span>
-                      <button
-                        type="button"
-                        onClick={() => setSupportOpen(true)}
-                        className="text-xs font-medium text-zinc-300 hover:text-white cursor-pointer"
-                      >
-                        {pickText(KHOMBISA_UI.cantFindIt, locale)}
                       </button>
                     </div>
                   </div>
@@ -329,7 +397,8 @@ export function KhombisaHelpWidget() {
                   </p>
                 </div>
               )}
-            </div>
+              </div>
+            )}
 
             {/* Footer with "Can't find it?" & Welcome Dialog Link */}
             <div className="flex items-center justify-between border-t border-white/[0.07] bg-[#0D0E11] px-4 py-2.5 text-[11px] text-zinc-400">
